@@ -25,6 +25,8 @@ struct HistoryChart: View {
                     Text("This chart fills in while the app is open")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Ink.quiet)
+                        .padding(.horizontal, 8)
+                        .background(Ink.card)
                         .frame(width: plot.width, height: plot.height)
                         .offset(x: plot.minX, y: plot.minY)
                 }
@@ -147,7 +149,8 @@ private struct HistoryTooltip: View {
             Ink.line
                 .frame(height: 1)
                 .padding(.vertical, 2)
-            ForEach(sample.top, id: \.name) { row($0.name, $0.ram, nil) }
+            // By place, because two groups can have the same name.
+            ForEach(sample.top.indices, id: \.self) { row(sample.top[$0].name, sample.top[$0].ram, nil) }
         }
         .font(.system(size: 11, weight: .medium))
         .foregroundStyle(Ink.text)

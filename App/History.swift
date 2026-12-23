@@ -96,7 +96,9 @@ struct History {
 actor HistoryFile {
     private let file = URL.applicationSupportDirectory.appending(path: "RAM/history.jsonl")
     private var savedUntil = Date.distantPast
+    private var added = 0
 
+    /// Reads the last day and drops what is older from the file.
     func load() -> [HistorySample] {
         let oldest = Date().addingTimeInterval(-24 * 3600)
         let decoder = JSONDecoder()
@@ -115,6 +117,11 @@ actor HistoryFile {
     }
 
     func append(_ sample: HistorySample) {
+        // Once an hour, for an app that is never restarted.
+        if added >= 60 {
+            added = 0
+            _ = load()
+        }
         guard sample.time != savedUntil, let line = try? JSONEncoder().encode(sample),
               let handle = try? FileHandle(forWritingTo: file) else { return }
         defer { try? handle.close() }
@@ -122,6 +129,7 @@ actor HistoryFile {
             try handle.seekToEnd()
             try handle.write(contentsOf: line + [UInt8(ascii: "\n")])
             savedUntil = sample.time
+            added += 1
         } catch {}
     }
 }

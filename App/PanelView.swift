@@ -38,20 +38,25 @@ struct PanelView: View {
         .contentShape(Self.shape)
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.15)) { isHovering = hovering }
+            // It can also be changed in System Settings.
+            if hovering { openAtLogin = SMAppService.mainApp.status == .enabled }
         }
         .contextMenu {
             Button("Open Details", action: openDetails)
             Divider()
             Toggle("Keep on Top", isOn: $keepOnTop)
-            Toggle("Open at Login", isOn: $openAtLogin)
+            Toggle("Open at Login", isOn: Binding { openAtLogin } set: { setOpenAtLogin($0) })
             Divider()
             Button("Quit RAM") { NSApp.terminate(nil) }
         }
         .onChange(of: keepOnTop) { _, onTop in setKeepOnTop(onTop) }
-        .onChange(of: openAtLogin) { _, on in
-            try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
-        }
         .accessibilityAction(named: "Open Details", openDetails)
+    }
+
+    private func setOpenAtLogin(_ on: Bool) {
+        try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+        // macOS can refuse, so show what it says now.
+        openAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     private var header: some View {

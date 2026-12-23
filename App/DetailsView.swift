@@ -92,7 +92,7 @@ struct DetailsView: View {
 
         var help: String {
             switch self {
-            case .ram: "Real RAM taken right now. All rows add up to the used total."
+            case .ram: "RAM taken right now. Compressed memory counts at the Mac's average squeezed size. All rows add up to the used total."
             case .full: "Size before compression. This is the Memory column in Activity Monitor."
             case .compressed: "How much of the full size is compressed right now."
             case .graphics: "How much of the full size is for graphics."

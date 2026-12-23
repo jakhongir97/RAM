@@ -183,14 +183,17 @@ actor Scanner {
             return .simulatorSupport
         }
 
-        if name == "claude" { return .claude }
+        // Some versions are installed as a file named after the version number.
+        if name == "claude" || path.contains("/claude/versions/") { return .claude }
 
+        // Python comes with Xcode and its command line tools, but what it runs is somebody else's work.
+        let isPython = path.contains("/Python3.framework/")
         if let bundle = Self.appBundle(path) {
-            guard Self.appName(bundle).hasPrefix("Xcode"), name != "Xcode" else { return .app(bundle) }
+            if name == "Xcode" || !Self.isXcode(bundle) { return .app(bundle) }
             // Xcode's own helpers belong to Xcode; the same tools started from a terminal are builds.
-            return responsibleOwner(of: entry.pid, in: table, depth: depth) == .app(bundle) ? .app(bundle) : .xcodeTools
-        }
-        if path.hasPrefix("/Library/Developer/") || path.contains("/Library/Developer/Toolchains/") || name.hasPrefix("com.apple.dt.") {
+            if responsibleOwner(of: entry.pid, in: table, depth: depth) == .app(bundle) { return .app(bundle) }
+            if !isPython { return .xcodeTools }
+        } else if !isPython, path.hasPrefix("/Library/Developer/") || path.contains("/Library/Developer/Toolchains/") || name.hasPrefix("com.apple.dt.") {
             return .xcodeTools
         }
 
@@ -227,6 +230,11 @@ actor Scanner {
         let isPart = bundle.hasPrefix("/System/Library/") || bundle.hasPrefix("/System/iOSSupport/") || bundle.hasPrefix("/usr/")
             || bundle.hasPrefix("/Library/Apple/") || bundle.contains(".framework/")
         return isPart ? nil : bundle
+    }
+
+    /// Xcode under any name, like Xcode-beta, but not other apps with a similar one, like Xcodes.
+    private static func isXcode(_ bundle: String) -> Bool {
+        FileManager.default.fileExists(atPath: bundle + "/Contents/MacOS/Xcode")
     }
 
     private static func appName(_ bundle: String) -> String {
@@ -337,7 +345,8 @@ actor Scanner {
     private static func path(of pid: pid_t) -> String {
         withUnsafeTemporaryAllocation(byteCount: 4096, alignment: 1) { buffer in
             let length = proc_pidpath(pid, buffer.baseAddress, UInt32(buffer.count))
-            return length > 0 ? String(decoding: buffer.prefix(Int(length)), as: UTF8.self) : ""
+            // Nothing once the program's file is gone, as after an update. What it was started with is still known.
+            return length > 0 ? String(decoding: buffer.prefix(Int(length)), as: UTF8.self) : launch(of: pid).path
         }
     }
 
@@ -350,22 +359,27 @@ actor Scanner {
     }
 
     private static func arguments(of pid: pid_t) -> [String] {
+        launch(of: pid).arguments
+    }
+
+    /// What a process was started with. Only readable for processes of the same user.
+    private static func launch(of pid: pid_t) -> (path: String, arguments: [String]) {
         var request: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
         var size = 0
-        guard sysctl(&request, 3, nil, &size, nil, 0) == 0, size > 4 else { return [] }
+        guard sysctl(&request, 3, nil, &size, nil, 0) == 0, size > 4 else { return ("", []) }
         var buffer = [UInt8](repeating: 0, count: size)
-        guard sysctl(&request, 3, &buffer, &size, nil, 0) == 0, size > 4 else { return [] }
+        guard sysctl(&request, 3, &buffer, &size, nil, 0) == 0, size > 4 else { return ("", []) }
         // Layout: argument count, program path, padding zeros, then the arguments, each ending in a zero.
         let count = buffer.withUnsafeBytes { Int($0.loadUnaligned(as: Int32.self)) }
-        var rest = buffer[4..<size]
-        rest = rest.drop { $0 != 0 }.drop { $0 == 0 }
+        let path = buffer[4..<size].prefix { $0 != 0 }
+        var rest = buffer[4..<size].dropFirst(path.count).drop { $0 == 0 }
         var arguments: [String] = []
         while arguments.count < min(count, 256), !rest.isEmpty {
             let argument = rest.prefix { $0 != 0 }
             arguments.append(String(decoding: argument, as: UTF8.self))
             rest = rest.dropFirst(argument.count + 1)
         }
-        return arguments
+        return (String(decoding: path, as: UTF8.self), arguments)
     }
 
     private static func text(_ bytes: UnsafeRawBufferPointer) -> String {

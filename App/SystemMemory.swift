@@ -58,7 +58,8 @@ struct SystemMemory: Sendable, Equatable {
         }
         guard result == KERN_SUCCESS else { return nil }
 
-        let page = UInt64(getpagesize())
+        // Not getpagesize(): for an Intel program on Apple silicon that is a smaller page than the kernel counts in.
+        let page = UInt64(vm_kernel_page_size)
         var memory = SystemMemory()
         memory.total = installed
         memory.reserved = installed.minus(usable)

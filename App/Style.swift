@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Flat black and white. Colour appears only when memory is running out.
+/// Flat black and white. Apart from app icons, colour appears only when memory gets tight.
 enum Ink {
     static let page = Color(light: 0xF1F0ED, dark: 0x000000)
     static let card = Color(light: 0xFFFFFF, dark: 0x101010)
@@ -65,7 +65,7 @@ enum MemoryPart: CaseIterable, Identifiable {
         case .app: "In use by apps and tools"
         case .wired: "Held by macOS, has to stay in RAM"
         case .compressed: memory.compressed > 0 ? "\(Bytes.text(memory.squeezed)) squeezed to fit" : "Nothing squeezed yet"
-        case .cached: "Recent files, dropped when apps need room"
+        case .cached: "Files and spare app data, dropped when needed"
         case .free: "Not used by anything"
         }
     }
