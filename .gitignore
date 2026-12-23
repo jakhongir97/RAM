@@ -1,0 +1,7 @@
+# Made by `xcodegen generate` from project.yml
+RAM.xcodeproj/
+
+xcuserdata/
+DerivedData/
+build/
+.DS_Store
