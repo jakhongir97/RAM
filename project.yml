@@ -3,11 +3,11 @@ options:
   bundleIdPrefix: uz.joxon
   deploymentTarget:
     macOS: "26.0"
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
 settings:
   base:
-    DEVELOPMENT_TEAM: 7A9V4SQ8LR
-    CODE_SIGN_STYLE: Automatic
-    CODE_SIGN_IDENTITY: Apple Development
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"

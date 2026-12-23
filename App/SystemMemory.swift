@@ -31,7 +31,7 @@ struct SystemMemory: Sendable, Equatable {
     var totalSwappedOut: UInt64 = 0
     var totalSwappedIn: UInt64 = 0
 
-    /// Activity Monitor's "Memory Used" is 1–2 GB higher: it adds app memory macOS may drop (cached here) and `reserved`.
+    /// Activity Monitor's "Memory Used" is higher: it adds app memory macOS may drop (cached here) and `reserved`.
     var used: UInt64 { app + wired + compressed }
     /// What apps can still take without anything being squeezed or moved to disk.
     var available: UInt64 { cached + free }

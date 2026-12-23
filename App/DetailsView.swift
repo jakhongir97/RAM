@@ -311,7 +311,7 @@ private struct SummaryCard: View {
                 Text("used of \(Bytes.installed(memory.total))")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Ink.quiet)
-                    .help("Activity Monitor shows 1–2 GB more. It also counts app memory macOS may drop, and the part kept by the hardware.")
+                    .help("Activity Monitor shows more. It also counts app memory macOS may drop, and the part kept by the hardware.")
                 Spacer()
                 Text(verdict)
                     .font(.system(size: 13, weight: .medium))

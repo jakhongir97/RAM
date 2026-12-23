@@ -1,27 +1,68 @@
 # RAM
 
-A desktop card and a details window that show where this Mac's memory goes. Built 2026-12-23.
+See where your Mac's memory goes: a small card on the desktop, and a window with every part of it and every process.
 
-- **Card:** used memory, its parts, and the five biggest groups. Click it for details, drag it to move it. Point at it for the pin (keep on top) and close buttons. Right-click for Open at Login and Quit.
-- **Details:** every part explained, history (10 minutes, 1 hour, 24 hours), and every process grouped by app, simulator or tool. Opening the app again from Spotlight also shows it.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/details-dark.png">
+    <img src="docs/details-light.png" width="860" alt="The details window. 23.1 of 36 GB is used, split into apps, wired, compressed, cached and free. Below are a chart of the last hour and a table of simulators, apps and tools.">
+  </picture>
+  <br>
+  <sub>Sample numbers</sub>
+</p>
 
-## How it counts
+Activity Monitor lists processes one by one. On a developer's Mac that hides the answer, because a single iOS simulator is more than a hundred small processes. RAM adds them up per simulator, and does the same for Xcode's builds, Claude Code, every app and macOS itself.
 
-- **Used** = apps + wired + compressed. Activity Monitor shows 1–2 GB more: it also counts app memory macOS may drop (here under Cached) and the 0.63 GB kept by the hardware.
-- **In RAM now** counts compressed memory at its squeezed size, so all rows add up to used.
-- **Full size** is Activity Monitor's Memory column.
-- **Squeezed** is the part of the full size that is compressed now.
-- **Kernel & drivers** is what is left when every process is counted.
-- Every process is read from the kernel's own books with `ledger()`, a private call that also works for macOS's processes without a password. If Apple removes it, the app falls back to `task_info`, and macOS's own processes show as 0.
+## What it shows
 
-`/Applications/RAM.app/Contents/MacOS/RAM --dump` prints one reading; add `--all` for every process.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/card-dark.png">
+  <img src="docs/card-light.png" width="320" align="right" alt="The desktop card, with the used memory, its parts and the five biggest groups.">
+</picture>
 
-## Build
+**The card** has the used memory, its parts, and the five biggest groups.
+
+- Click it for the details, drag it to move it.
+- Point at it for the pin (keep on top) and close buttons.
+- Right-click it for Open at Login and Quit.
+
+**The details window** explains every part, charts the last 10 minutes, hour or day, and lists every process, grouped by app, simulator or tool. Sort it by any column, or press ⌘F to search. Opening the app again, for example from Spotlight, shows it too.
+
+Both follow the Mac's light and dark mode. Colour appears only when memory is running out.
+
+<br clear="right">
+
+## Install
+
+You need macOS 26 or later, Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). There is no ready-made download yet.
 
 ```sh
+brew install xcodegen
+git clone https://github.com/jakhongir97/RAM.git
+cd RAM
 xcodegen generate
 xcodebuild -project RAM.xcodeproj -scheme RAM -configuration Release -derivedDataPath /tmp/ram-build build
 pkill -x RAM; ditto /tmp/ram-build/Build/Products/Release/RAM.app /Applications/RAM.app && open /Applications/RAM.app
 ```
 
-History is kept in `~/Library/Application Support/RAM/history.jsonl`, one line per minute for the last day.
+This signs the app for your Mac only, so it needs no Apple account. To sign with your own team, see `Signing.xcconfig`. Run `xcodegen generate` again after adding a source file.
+
+## How it counts
+
+- **Used** = apps + wired + compressed. Activity Monitor's Memory Used is higher, by 1–2 GB on a 36 GB Mac: it also counts app memory macOS may drop (here under Cached) and the part the hardware keeps for itself.
+- **In RAM now** counts compressed memory at its squeezed size, so all rows add up to used.
+- **Full size** is the size before compression, the Memory column in Activity Monitor.
+- **Squeezed** is how much of the full size is compressed right now.
+- **Kernel & drivers** is what is left when every process is counted.
+
+To compare with other tools, `/Applications/RAM.app/Contents/MacOS/RAM --dump` prints one reading. Add `--all` for every process.
+
+## Good to know
+
+- **Nothing leaves your Mac.** The app has no network code. Besides its settings it keeps one file, `~/Library/Application Support/RAM/history.jsonl`: one line per minute for the last day, with the size of each part and the names of the three biggest groups. To name the rows it also looks at the paths of running processes, and at the arguments and folders of your own command line tools. Those are never saved.
+- **It relies on two private macOS calls.** `ledger()` reads the memory of every process, including macOS's own, without a password. `responsibility_get_pid_responsible_for_pid` tells which app a background service works for. That rules out the App Store, and a macOS update could break them. Without `ledger()` the app falls back to the public `task_info`, and macOS's own processes show as 0.
+- **Tested on one Mac so far:** M3 Pro, 36 GB, macOS 27.2.1, built with Xcode 27.3. Not tested: Intel Macs, sleep and wake, Open at Login, and unplugging a display.
+
+## License
+
+[MIT](LICENSE)

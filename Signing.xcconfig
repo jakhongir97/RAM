@@ -1,0 +1,7 @@
+// Signs the app for this Mac only, so building it needs no Apple account.
+// To sign with your own team instead, put these two lines in Local.xcconfig next to this file. Git ignores it.
+//   DEVELOPMENT_TEAM = <your team ID>
+//   CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+#include? "Local.xcconfig"

@@ -1,6 +1,9 @@
 # Made by `xcodegen generate` from project.yml
 RAM.xcodeproj/
 
+# Your own signing team, see Signing.xcconfig
+Local.xcconfig
+
 xcuserdata/
 DerivedData/
 build/
